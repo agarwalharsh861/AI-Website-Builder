@@ -7,6 +7,7 @@ import { normalizeContent } from './contentNormalizer.js';
 import { validateAndFixCode, validateRevisionContent } from './codeValidator.js';
 
 
+
 // --- OpenRouter Model Client Setup ---
 const MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
 const MAX_CONCURRENCY = parseInt(process.env.AI_MAX_CONCURRENCY || "6", 10)
@@ -74,9 +75,9 @@ export async function generateProject(prompt, callbacks){
     }
     if(!plan.files.find((f)=> f.path === "/styles.css")){
         plan.files.push({
-            path: "./styles.css",
+            path: "/styles.css",
             description: "Global CSS: Google Font import, keyframe animation, utility classes",
-            exports: "default App",
+            exports: "none",
             imports: [],
         })
     }
@@ -92,7 +93,7 @@ export async function generateProject(prompt, callbacks){
 
     const maxRetryRounds = 2;
 
-    for (let round = 0; round <= maxRetryRounds.length; round++) {
+    for (let round = 0; round <= maxRetryRounds; round++) {
         if(pendingFiles.length == 0) break
 
         if(round > 0){
@@ -142,7 +143,7 @@ export async function generateProject(prompt, callbacks){
             const ext = file.path.split(".").pop()?.toLowerCase()
 
             if(ext === "css"){
-                files(file.path) = `/* ${file.description} - Generation failed, please retry */\n`
+                files[file.path] = `/* ${file.description} - Generation failed, please retry */\n`
             }else{
                 files[file.path] = "import React from 'react';\n\n" + 
                 `// This file could not be generated. Please retry.\n` + 

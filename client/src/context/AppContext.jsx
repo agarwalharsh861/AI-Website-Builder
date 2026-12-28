@@ -31,7 +31,7 @@ export function AppContextProvider({ children }) {
             const { data } = await api.get("/api/auth/me")
             setUser(data.user)
         } catch (error) {
-            setUser(Null)
+            setUser(null)
         } finally {
             setLoadingUser(false)
         }
@@ -250,7 +250,7 @@ export function AppContextProvider({ children }) {
 export function useAppContext() {
     const context = useContext(AppContext);
     if (context === undefined) {
-        throw new error("useAppContext must be used within an AppContextProvider")
+        throw new Error("useAppContext must be used within an AppContextProvider")
     }
     return context;
 }

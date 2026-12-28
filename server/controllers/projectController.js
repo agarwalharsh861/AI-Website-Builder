@@ -4,7 +4,7 @@ import { generateProject } from "../services/ai.js";
 import path from "path";
 
 
-function hashContent(content){
+function hashContent(content) {
     return crypto.createHash("md5").update(content).digest("hex").slice(0, 12)
 }
 
@@ -62,12 +62,12 @@ export async function createProject(req, res) {
 
 //Background worker to progressive generate files and update database in real-time.
 export async function runBackgroundGeneration(projectId, prompt) {
-    try{
+    try {
         console.log(`[Background AI] Starting generation for project ${projectId}`)
         const result = await generateProject(prompt, {
-            onPlan: async (plan) =>{
+            onPlan: async (plan) => {
                 console.log(`[Background AI] Plan created for project ${projectId}. Planned ${plan.files.length} files.`)
-                const fileList = plan.files.map((f)=>`- \'${f.path}\`:${f.description}`).join("\n")
+                const fileList = plan.files.map((f) => `- \'${f.path}\`:${f.description}`).join("\n")
 
                 await Project.findByIdAndUpdate(projectId, {
                     name: plan.projectName || "Generated Project",
@@ -82,20 +82,20 @@ export async function runBackgroundGeneration(projectId, prompt) {
                     }
                 })
             },
-            onFileStart: async (path)=>{
+            onFileStart: async (path) => {
                 console.log(`[Background AI] Starting file ${path} for project ${projectId}`)
                 await Project.findByIdAndUpdate(projectId, {
                     currentFile: path,
                 })
             },
-            onFileComplete: async (path, code)=>{
+            onFileComplete: async (path, code) => {
                 console.log(`[Background AI] Starting file ${path} for project ${projectId}`)
 
                 const project = await Project.findById(projectId)
 
-                if(project){
+                if (project) {
                     project.files = project.files || {}
-                    project.files[path] = { content: code, hash: hashContent(code)}
+                    project.files[path] = { content: code, hash: hashContent(code) }
                     project.filesGenerated = [...(project.filesGenerated || []), path]
                     project.messages.push({
                         role: "assistant",
@@ -112,10 +112,10 @@ export async function runBackgroundGeneration(projectId, prompt) {
         console.log(`[Background AI] Successfully generated project ${projectId}`)
 
         const project = await Project.findById(projectId);
-        if(project){
+        if (project) {
             project.status = "completed"
             project.version = 1;
-            if(result.description){
+            if (result.description) {
                 project.name = result.description;
             }
             project.messages.push({
@@ -125,7 +125,7 @@ export async function runBackgroundGeneration(projectId, prompt) {
             })
             await project.save()
         }
-    }catch(err){
+    } catch (err) {
         console.error(`[Background AI] Fatal generation error for project ${projectId}:`, err)
         await Project.findByIdAndUpdate(projectId, {
             status: "failed",
@@ -150,7 +150,7 @@ export async function listProjects(req, res) {
     }
 
 
-    const project = await Project.find(
+    const projects = await Project.find(
         { owner: req.user.userId },
         { name: 1, description: 1, version: 1, createdAt: 1, updatedAt: 1 }
     ).sort({ updatedAt: -1 })
@@ -166,15 +166,15 @@ export async function getProject(req, res) {
         return;
     }
 
-    const project = await Project.findOne({_id: req.params.id, owner: req.user.userId })
+    const project = await Project.findOne({ _id: req.params.id, owner: req.user.userId })
 
-    if(!project){
-        res.status(404).json({error: "Project not found"})
+    if (!project) {
+        res.status(404).json({ error: "Project not found" })
         return;
     }
 
     const filesObj = {};
-    for(const [path, entry] of Object.entries(project.files)){
+    for (const [path, entry] of Object.entries(project.files)) {
         filesObj[path] = entry.content;
     }
 
@@ -203,12 +203,12 @@ export async function deleteProject(req, res) {
         return;
     }
 
-    const result = await Project.findOneAndDelete({_id: req.params.id, owner: req.user.userId})
-    if(!result){
-        res.status(404).json({error: "Project not found"})
+    const result = await Project.findOneAndDelete({ _id: req.params.id, owner: req.user.userId })
+    if (!result) {
+        res.status(404).json({ error: "Project not found" })
         return
     }
-    res.json({success: true})
+    res.json({ success: true })
 }
 
 // PUT /api/projects/:id/files
@@ -216,8 +216,8 @@ export async function deleteProject(req, res) {
 export async function updateProjectFiles(req, res) {
     const { files } = req.body;
 
-    if(!files || typeof files !== 'object'){
-        res.status(400).json({error: "files object is required"})
+    if (!files || typeof files !== 'object') {
+        res.status(400).json({ error: "files object is required" })
         return
     }
 
@@ -226,19 +226,19 @@ export async function updateProjectFiles(req, res) {
         return;
     }
 
-    const project = await Project.findOne({_id: req.params.id, owner: req.user.userId})
+    const project = await Project.findOne({ _id: req.params.id, owner: req.user.userId })
 
-    if(!project){
-        res.status(404).json({error: "Project not found"})
+    if (!project) {
+        res.status(404).json({ error: "Project not found" })
         return
     }
 
     // Rebuild project files map with content & hashes
     const newFiles = {}
 
-    for(const [path, content] of Object.entries(files)){
-        if(typeof content === "string"){
-            newFiles[path] = {content, hash: hashContent(content)}
+    for (const [path, content] of Object.entries(files)) {
+        if (typeof content === "string") {
+            newFiles[path] = { content, hash: hashContent(content) }
         }
     }
 
@@ -247,10 +247,8 @@ export async function updateProjectFiles(req, res) {
 
     const filesObj = {}
 
-    for(const [path, entry] of Object.entries(project.files)){
-        if(typeof content === "string"){
-            filesObj[path] = entry.content
-        }
+    for (const [path, entry] of Object.entries(project.files)) {
+        filesObj[path] = entry.content
     }
 
     res.json({
@@ -268,43 +266,42 @@ export async function updateProjectFiles(req, res) {
 // POST /api/projects/:id/publish
 // Mark a project as publicly published
 export async function publishProject(req, res) {
-    if(!req.user){
-        res.status(401).json({error: "Unauthorized"})
+    if (!req.user) {
+        res.status(401).json({ error: "Unauthorized" })
         return
     }
 
-   res.status(404).json({error: "Project not found"})
-        const project = await Project.findOneAndUpdate(
-        {_id: req.params.id, owner: req.user.userId},
-        {published: true},
-        {returnDocument: "after"}
+    const project = await Project.findOneAndUpdate(
+        { _id: req.params.id, owner: req.user.userId },
+        { published: true },
+        { returnDocument: "after" }
     );
 
-    if(!project){
-        res.status(404).json({error: "Project not found"})
+    if (!project) {
+        res.status(404).json({ error: "Project not found" })
         return
     }
 
-    res.json({ success: true, published: project.published})
+    res.json({ success: true, published: project.published })
 }
 
 // GET /api/projects/public/:id
 // Get a publicly published project details (without auth)
 export async function getPublicProject(req, res) {
     const project = await Project.findById(req.params.id)
-    if(!project){
-        res.status(404).json({error: "Project not found"})
+    if (!project) {
+        res.status(404).json({ error: "Project not found" })
         return
     }
 
-    if(!project.published){
-        res.status(403).json({error: "Project is not published yet"})
+    if (!project.published) {
+        res.status(403).json({ error: "Project is not published yet" })
         return
     }
-    
+
     const filesObj = {}
-    for(const [path, entry] of Object.entries(project.files)){
-            filesObj[path] = entry.content
+    for (const [path, entry] of Object.entries(project.files)) {
+        filesObj[path] = entry.content
     }
 
     res.json({
