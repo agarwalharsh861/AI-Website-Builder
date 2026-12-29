@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { detectDependencies } from '../utils/sandpackUtils'
-import SandpackErrorMonitor from './SandPackErrorMonitor'
+import SandpackErrorMonitor from './SandpackErrorMonitor'
 import { SandpackLayout, SandpackPreview, SandpackProvider } from '@codesandbox/sandpack-react'
 
 const FullPagePreview = ({files}) => {
