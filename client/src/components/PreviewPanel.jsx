@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {SandpackCodeEditor, SandpackLayout, SandpackPreview, SandpackProvider, useSandpack} from '@codesandbox/sandpack-react'
 import { detectDependencies } from '../utils/sandpackUtils';
 import { useAppContext } from '../context/AppContext';
-import SandpackErrorMonitor from './SandPackErrorMonitor';
+import SandpackErrorMonitor from './SandpackErrorMonitor';
 
 // Watches for file edits inside Sandpack editor and saves changes to DB & LIVE state
 function SandpackFileWatcher({ onLiveFilesChange }){
