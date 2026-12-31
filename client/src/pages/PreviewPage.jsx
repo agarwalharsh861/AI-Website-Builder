@@ -1,24 +1,22 @@
 import React, { useEffect, useState } from 'react'
-import { data, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import Loading from '../components/Loading'
-import { AlertCircleIcon } from 'lucide-react'
 import FullPagePreview from '../components/FullPagePreview'
-import api from '../api/api'
 import { useAppContext } from '../context/AppContext'
 
 const PreviewPage = () => {
 
   const { id } = useParams()
-  const {activeProject: project, loadingActiveProject: loading, loadProject} = useAppContext()
+  const {activeProject: project, loadingActiveProject: loading, loadProject, user, loadingUser} = useAppContext()
 
   useEffect(() => {
-    if (id){
-      loadProject(id)
-    }
-  }, [id])
+    if (loadingUser || !user || !id) return;
 
-  if(loading || !project){
-    return <Loading />
+    loadProject(id)
+  }, [id, user, loadingUser])
+
+  if(loadingUser || loading || !project || project._id !== id){
+    return <Loading />;
   }
 
   
